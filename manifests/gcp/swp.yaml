@@ -1,0 +1,10 @@
+name: projects/${PROJECT_ID}/locations/${REGION}/gateways/agw-demo-swp
+type: SECURE_WEB_GATEWAY
+addresses: ["10.64.15.200"]
+ports: [443, 80]
+certificateUrls: ["projects/${PROJECT_ID}/locations/${REGION}/certificates/agw-demo-swp-cert"]
+serverTlsPolicy: projects/${PROJECT_ID}/locations/${REGION}/serverTlsPolicies/agw-demo-swp-server-tls
+gatewaySecurityPolicy: projects/${PROJECT_ID}/locations/${REGION}/gatewaySecurityPolicies/agw-demo-swp-policy
+network: projects/${PROJECT_ID}/global/networks/agw-demo-vpc
+subnetwork: projects/${PROJECT_ID}/regions/${REGION}/subnetworks/agw-demo-gkesubnet
+routingMode: EXPLICIT_ROUTING_MODE

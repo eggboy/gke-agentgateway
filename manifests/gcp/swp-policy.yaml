@@ -1,0 +1,3 @@
+name: projects/${PROJECT_ID}/locations/${REGION}/gatewaySecurityPolicies/agw-demo-swp-policy
+description: Agent Gateway demo egress policy
+tlsInspectionPolicy: projects/${PROJECT_ID}/locations/${REGION}/tlsInspectionPolicies/agw-demo-tls-inspection

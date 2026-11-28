@@ -1,0 +1,50 @@
+[
+  {
+    "description": "Allow support-agent to invoke registered agents in Agent Registry",
+    "effect": "ALLOW",
+    "principals": [
+      "principal://agents.global.org-${ORG_ID}.system.id.goog/resources/container/projects/${PROJECT_NUMBER}/locations/${REGION}/clusters/${CLUSTER_NAME}/ns/agents/sa/support-agent-sa",
+      "principalSet://agents.global.org-${ORG_ID}.system.id.goog/*"
+    ],
+    "operation": {
+      "permissions": ["iap.googleapis.com/resources.egressViaIAP"]
+    },
+    "conditions": {
+      "iap.googleapis.com": {
+        "expression": "destination.is_registered == true && destination.agent_registry.resource_type == 'AGENT' && destination.agent_registry.location == '${REGION}'"
+      }
+    }
+  },
+  {
+    "description": "Allow support-agent MCP session handshake and tool discovery on registered MCP servers",
+    "effect": "ALLOW",
+    "principals": [
+      "principal://agents.global.org-${ORG_ID}.system.id.goog/resources/container/projects/${PROJECT_NUMBER}/locations/${REGION}/clusters/${CLUSTER_NAME}/ns/agents/sa/support-agent-sa",
+      "principalSet://agents.global.org-${ORG_ID}.system.id.goog/*"
+    ],
+    "operation": {
+      "permissions": ["iap.googleapis.com/resources.egressViaIAP"]
+    },
+    "conditions": {
+      "iap.googleapis.com": {
+        "expression": "destination.is_registered == true && destination.agent_registry.resource_type == 'MCP_SERVER' && destination.agent_registry.mcp_server.method != 'tools/call' && destination.agent_registry.mcp_server.tool.name == ''"
+      }
+    }
+  },
+  {
+    "description": "Allow support-agent to call read-only MCP tool get_order_status on External Orders MCP",
+    "effect": "ALLOW",
+    "principals": [
+      "principal://agents.global.org-${ORG_ID}.system.id.goog/resources/container/projects/${PROJECT_NUMBER}/locations/${REGION}/clusters/${CLUSTER_NAME}/ns/agents/sa/support-agent-sa",
+      "principalSet://agents.global.org-${ORG_ID}.system.id.goog/*"
+    ],
+    "operation": {
+      "permissions": ["iap.googleapis.com/resources.egressViaIAP"]
+    },
+    "conditions": {
+      "iap.googleapis.com": {
+        "expression": "destination.agent_registry.mcp_server.tool.name == 'get_order_status' && destination.agent_registry.mcp_server.tool.annotations.read_only_hint == true"
+      }
+    }
+  }
+]

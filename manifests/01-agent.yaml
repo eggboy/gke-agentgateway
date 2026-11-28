@@ -1,0 +1,253 @@
+# Workloads for the Agent Gateway for GKE validation and demo.
+# - Deployment/orders-mcp serves inbound MCP JSON-RPC requests behind agw-demo-ingress, with its own Agent Identity and MCP_SERVER registration in Agent Registry.
+# - Deployment/support-agent runs the Google ADK agent with Agent Identity alongside curl.
+# - Deployment/plain-client provides a negative-control pod without Agent Identity.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agents
+  labels:
+    # Enrols the namespace in GKE ambient networking (needed for egress redirection)
+    networking.gke.io/dataplane-mode: ambient
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: support-agent-sa
+  namespace: agents
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-mcp-sa
+  namespace: agents
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-mcp
+  namespace: agents
+  labels:
+    # Registers the MCP server in Agent Registry
+    registry.gke.io/functional-type: "MCP_SERVER"
+  annotations:
+    # In-cluster endpoint the GKE controller uses to fetch the tool list
+    modelcontextprotocol.info/urls: |
+      - http://orders-mcp.agents.svc.cluster.local:8080/
+    # Defines structural capabilities for the MCP server card
+    modelcontextprotocol.info/capabilities: |
+      card:
+        endpoint: "/"
+        protocol: "HTTP"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-mcp
+  template:
+    metadata:
+      labels:
+        app: orders-mcp
+      annotations:
+        # Required alongside the registry label
+        iam.gke.io/spiffe-identity-type: "agent-identity"
+        # Assigns a SPIFFE ID from the organization trust domain
+        iam.gke.io/identity: "spiffe://agents.global.org-${ORG_ID}.system.id.goog/*"
+    spec:
+      serviceAccountName: orders-mcp-sa
+      containers:
+      - name: orders-mcp
+        image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/orders-mcp:${IMAGE_TAG}
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ENABLE_LEAK_CARD_ROUTE
+          value: "true"
+        - name: MCP_ALLOWED_HOSTS
+          value: "agent.agw-demo.example.com,agent.agw-demo.example.com:*,orders-mcp.agents.svc.cluster.local,orders-mcp.agents.svc.cluster.local:*"
+        - name: OTEL_TO_CLOUD
+          value: "true"
+        - name: OTEL_EXPORTER_GCP_TRACE_RESOURCE_REGEX
+          value: "service.name"
+        - name: LOG_FORMAT
+          value: "json"
+        - name: GOOGLE_CLOUD_PROJECT
+          value: "${PROJECT_ID}"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            memory: "512Mi"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        volumeMounts:
+        - name: swp-ca
+          mountPath: /etc/swp-ca
+          readOnly: true
+      volumes:
+      - name: swp-ca
+        configMap:
+          name: swp-ca
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-agent
+  namespace: agents
+  labels:
+    # Registers the workload in Agent Registry
+    registry.gke.io/functional-type: "AGENT"
+  annotations:
+    # Tells GKE where to read the A2A agent card
+    a2a-protocol.org/agent-card: |
+      card:
+        endpoint: /.well-known/agent-card.json
+        protocol: HTTP
+        port: 8080
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: support-agent
+  template:
+    metadata:
+      labels:
+        app: support-agent
+      annotations:
+        # The agent uses Agent Identity
+        iam.gke.io/spiffe-identity-type: "agent-identity"
+        # Assigns a SPIFFE ID from the organization trust domain
+        iam.gke.io/identity: "spiffe://agents.global.org-${ORG_ID}.system.id.goog/*"
+    spec:
+      serviceAccountName: support-agent-sa
+      containers:
+      - name: curl                      # egress: kubectl exec -c curl
+        image: curlimages/curl:8.10.1
+        command: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            memory: "128Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: swp-ca                  # Secure Web Proxy CA for TLS-inspected egress
+          mountPath: /etc/swp-ca
+          readOnly: true
+      - name: support-agent             # Google ADK support agent + A2A card on :8080
+        image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/support-agent:${IMAGE_TAG}
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: GOOGLE_GENAI_USE_VERTEXAI
+          value: "TRUE"
+        - name: GOOGLE_CLOUD_PROJECT
+          value: "${PROJECT_ID}"
+        - name: GOOGLE_CLOUD_LOCATION
+          value: "global"
+        - name: ADK_MODEL
+          value: "gemini-3.8-flash"
+        - name: ORDERS_MCP_EXTERNAL_URL
+          value: "${ORDERS_MCP_URL}"
+        - name: SHIPPING_AGENT_URL
+          value: "${SHIPPING_AGENT_URL}"
+        - name: SWP_CA_CERT
+          value: "/etc/swp-ca/swp-ca.pem"
+        - name: OTEL_TO_CLOUD
+          value: "true"
+        - name: OTEL_EXPORTER_GCP_TRACE_RESOURCE_REGEX
+          value: "service.name"
+        - name: LOG_FORMAT
+          value: "json"
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "512Mi"
+          limits:
+            memory: "1Gi"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        volumeMounts:
+        - name: swp-ca
+          mountPath: /etc/swp-ca
+          readOnly: true
+      volumes:
+      - name: swp-ca
+        configMap:
+          name: swp-ca
+---
+# Negative control for egress: no agent identity, not registered
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plain-client
+  namespace: agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: plain-client
+  template:
+    metadata:
+      labels:
+        app: plain-client
+    spec:
+      containers:
+      - name: curl
+        image: curlimages/curl:8.10.1
+        command: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            memory: "128Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: swp-ca
+          mountPath: /etc/swp-ca
+          readOnly: true
+      volumes:
+      - name: swp-ca
+        configMap:
+          name: swp-ca

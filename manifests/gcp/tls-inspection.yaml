@@ -1,0 +1,2 @@
+name: projects/${PROJECT_ID}/locations/${REGION}/tlsInspectionPolicies/agw-demo-tls-inspection
+caPool: projects/${PROJECT_ID}/locations/${REGION}/caPools/agw-demo-ca-pool

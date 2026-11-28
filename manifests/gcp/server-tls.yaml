@@ -1,0 +1,5 @@
+name: projects/${PROJECT_ID}/locations/${REGION}/serverTlsPolicies/agw-demo-swp-server-tls
+allowOpen: false
+mtlsPolicy:
+  clientValidationMode: ALLOW_INVALID_OR_MISSING_CLIENT_CERT
+  clientValidationTrustConfig: projects/${PROJECT_ID}/locations/${REGION}/trustConfigs/agw-demo-trust-config

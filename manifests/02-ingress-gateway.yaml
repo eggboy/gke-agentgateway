@@ -1,0 +1,62 @@
+# Ingress entry point: regional external Application Load Balancer,
+# Service, HealthCheckPolicy, and HTTPRoute to the orders-mcp backend.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agw-demo-ingress
+  namespace: agents
+spec:
+  gatewayClassName: gke-l7-regional-external-managed
+  listeners:
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      options:
+        networking.gke.io/cert-manager-certs: agw-demo-ingress-cert
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-mcp
+  namespace: agents
+spec:
+  selector:
+    app: orders-mcp
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: orders-mcp-healthcheck
+  namespace: agents
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /healthz
+  targetRef:
+    group: ""
+    kind: Service
+    name: orders-mcp
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: orders-mcp-route
+  namespace: agents
+spec:
+  parentRefs:
+  - name: agw-demo-ingress
+  hostnames:
+  - agent.agw-demo.example.com
+  rules:
+  - backendRefs:
+    - name: orders-mcp
+      port: 8080

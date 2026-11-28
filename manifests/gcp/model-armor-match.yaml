@@ -1,0 +1,4 @@
+- to:
+    destination:
+      hosts:
+      - exact: "${ORDERS_MCP_HOST}"

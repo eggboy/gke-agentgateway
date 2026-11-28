@@ -1,0 +1,15 @@
+# Binds Model Armor to the ingress Agent Gateway (prompt and response screening).
+apiVersion: networking.gke.io/v1
+kind: GCPExtensionBinding
+metadata:
+  name: agw-demo-ingress-model-armor
+  namespace: agents
+spec:
+  targetRefs:
+    - group: networking.gke.io
+      kind: GCPAgentGateway
+      name: agw-demo-ingress-agentgateway
+  producerExtension: "modelarmor.${REGION}.rep.googleapis.com"
+  failOpen: true
+  producerMetadata:
+    model_armor_settings: '[{"request_template_id":"projects/${PROJECT_ID}/locations/${REGION}/templates/agw-demo-safety","response_template_id":"projects/${PROJECT_ID}/locations/${REGION}/templates/agw-demo-safety"}]'

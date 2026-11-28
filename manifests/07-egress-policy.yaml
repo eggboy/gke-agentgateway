@@ -1,0 +1,17 @@
+# Redirects egress from the agents namespace to the Secure Web Proxy.
+# Excluded: the cluster Service range and internal RFC 1918 10/8 (nodes, Pods, the proxy itself).
+apiVersion: networking.gke.io/v1
+kind: GCPEgressPolicy
+metadata:
+  name: agw-demo-egress-policy
+  namespace: agents
+spec:
+  to:
+    excludeCIDRRanges:
+      - ${SERVICES_CIDR}
+      - 10.0.0.0/8
+      - 169.254.169.254/32
+  proxyRef:
+    group: networking.gke.io
+    kind: GCPBackend
+    name: swp-backend

@@ -1,0 +1,7 @@
+name: projects/${PROJECT_ID}/locations/${REGION}/gatewaySecurityPolicies/agw-demo-swp-policy/rules/allow-all
+priority: 1000
+enabled: true
+sessionMatcher: "true"
+applicationMatcher: "request.method != ''"
+basicProfile: ALLOW
+tlsInspectionEnabled: true

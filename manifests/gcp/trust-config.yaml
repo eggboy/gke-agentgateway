@@ -1,0 +1,6 @@
+# Generated into .rendered/manifests/gcp/trust-config.yaml from certs/swp-ca.pem
+# when you run `source scripts/env.sh` after creating the Private CA root.
+trustStores:
+- trustAnchors:
+  - pemCertificate: |
+      ${SWP_CA_PEM}

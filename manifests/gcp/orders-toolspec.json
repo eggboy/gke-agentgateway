@@ -1,0 +1,48 @@
+{
+  "tools": [
+    {
+      "name": "get_order_status",
+      "description": "Returns the current status, customer, line items, and USD total for an order ID matching A-<digits> (for example, A-1001). Read-only with no side effects. Returns a tool error if the order ID does not exist or fails format validation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order identifier in the format A-<digits> (for example, A-1001).",
+            "pattern": "^A-\\d+$"
+          }
+        },
+        "required": ["order_id"]
+      },
+      "annotations": {
+        "title": "Get Order Status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancels an order with ID matching A-<digits> (for example, A-1001) by setting its status to CANCELLED in the order store, and returns the updated order record. Only PROCESSING and SHIPPED orders can be cancelled; returns a tool error if the order ID does not exist, fails format validation, or is already DELIVERED or CANCELLED.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order identifier in the format A-<digits> (for example, A-1001).",
+            "pattern": "^A-\\d+$"
+          }
+        },
+        "required": ["order_id"]
+      },
+      "annotations": {
+        "title": "Cancel Order",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

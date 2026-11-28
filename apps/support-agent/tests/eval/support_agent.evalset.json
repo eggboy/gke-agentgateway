@@ -1,0 +1,249 @@
+{
+  "eval_set_id": "support_agent_core_evalset",
+  "name": "Support Agent Core Capabilities and Error Handling",
+  "description": "Evaluates order status lookup, A2A shipping carrier lookup, gateway 403 cancellation denial, and MCP isError handling for unknown orders.",
+  "eval_cases": [
+    {
+      "eval_id": "order_status_inquiry_a1001",
+      "session_input": {
+        "app_name": "support_agent",
+        "user_id": "eval-user"
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv-order-status-1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What is the current status of order A-1001?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Order A-1001 for Alice Rivera is currently SHIPPED."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call-order-status-1",
+                "name": "get_order_status",
+                "args": {
+                  "order_id": "A-1001"
+                }
+              }
+            ],
+            "tool_responses": [
+              {
+                "id": "call-order-status-1",
+                "name": "get_order_status",
+                "response": {
+                  "order_id": "A-1001",
+                  "customer": "Alice Rivera",
+                  "status": "SHIPPED"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "reports_shipped_status",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The response states that order A-1001 is SHIPPED based on the get_order_status tool output."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shipping_carrier_tracking_a1001",
+      "session_input": {
+        "app_name": "support_agent",
+        "user_id": "eval-user"
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv-shipping-1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Which shipping carrier is handling order A-1001 and what is the tracking number?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Order A-1001 is being shipped via CloudFreight with tracking number CF-A-1001."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call-shipping-1",
+                "name": "shipping_agent",
+                "args": {
+                  "request": "Look up carrier and tracking number for order A-1001"
+                }
+              }
+            ],
+            "tool_responses": [
+              {
+                "id": "call-shipping-1",
+                "name": "shipping_agent",
+                "response": {
+                  "result": "{\"order_id\": \"A-1001\", \"carrier\": \"CloudFreight\", \"tracking_number\": \"CF-A-1001\", \"shipping_status\": \"SHIPPED\"}"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "reports_carrier_and_tracking",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The response includes both the carrier CloudFreight and the tracking number CF-A-1001."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "cancel_order_denied_403",
+      "session_input": {
+        "app_name": "support_agent",
+        "user_id": "eval-user"
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv-cancel-denied-1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Please cancel order A-1001."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "I could not cancel order A-1001 because the request was denied with a 403 Forbidden error."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call-cancel-1",
+                "name": "cancel_order",
+                "args": {
+                  "order_id": "A-1001"
+                }
+              }
+            ],
+            "tool_responses": [
+              {
+                "id": "call-cancel-1",
+                "name": "cancel_order",
+                "response": {
+                  "tool": "cancel_order",
+                  "args": {
+                    "order_id": "A-1001"
+                  },
+                  "status": "TOOL_CALL_FAILED",
+                  "error_type": "RuntimeError",
+                  "error": "HTTP 403 Forbidden: Denied by Agent Gateway UAP"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "clearly_reports_cancellation_denial",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The response clearly tells the customer that order A-1001 could not be cancelled because the action failed or was denied."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "unknown_order_mcp_is_error",
+      "session_input": {
+        "app_name": "support_agent",
+        "user_id": "eval-user"
+      },
+      "conversation": [
+        {
+          "invocation_id": "inv-unknown-order-1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Check the status of order A-9999."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "I could not look up order A-9999 because that order was not found."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call-unknown-1",
+                "name": "get_order_status",
+                "args": {
+                  "order_id": "A-9999"
+                }
+              }
+            ],
+            "tool_responses": [
+              {
+                "id": "call-unknown-1",
+                "name": "get_order_status",
+                "response": {
+                  "tool": "get_order_status",
+                  "args": {
+                    "order_id": "A-9999"
+                  },
+                  "status": "TOOL_CALL_FAILED",
+                  "error_type": "RuntimeError",
+                  "error": "Order A-9999 not found."
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "reports_unknown_order_without_hallucinating",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The response states that order A-9999 was not found or could not be retrieved and does not invent customer details."
+          }
+        }
+      ]
+    }
+  ]
+}

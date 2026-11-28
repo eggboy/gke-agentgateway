@@ -1,0 +1,11 @@
+# Turns the GKE Gateway into an Agent Gateway.
+apiVersion: networking.gke.io/v1
+kind: GCPAgentGateway
+metadata:
+  name: agw-demo-ingress-agentgateway
+  namespace: agents
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agw-demo-ingress

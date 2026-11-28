@@ -1,0 +1,10 @@
+name: "projects/${PROJECT_ID}/locations/${REGION}/telemetryPolicies/agw-demo-tracing"
+telemetryTarget:
+  resources:
+  - "//networkservices.googleapis.com/projects/${PROJECT_ID}/locations/${REGION}/agentGateways/agw-demo-egress"
+displayName: "Tracing policy for Agent Gateway demo"
+tracingConfiguration:
+  samplingRate: 1.0
+  parentBasedSampling:
+    enabled: true
+    samplingRate: 1.0

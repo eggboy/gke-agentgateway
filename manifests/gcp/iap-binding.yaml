@@ -1,0 +1,13 @@
+name: ext-binding
+producerExtension: iap.googleapis.com
+target:
+  resources:
+  - "//networkservices.googleapis.com/projects/${PROJECT_ID}/locations/${REGION}/agentGateways/agw-demo-egress"
+matchConditions:
+# Invoke IAP for Cloud Run shipping agent, unregistered negative-control service, and external Orders MCP server
+- to:
+    destination:
+      hosts:
+      - exact: "${SHIPPING_AGENT_HOST}"
+      - exact: "${UNREGISTERED_SVC_HOST}"
+      - exact: "${ORDERS_MCP_HOST}"

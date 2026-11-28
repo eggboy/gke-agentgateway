@@ -1,0 +1,37 @@
+{
+  "name": "shipping-agent",
+  "description": "Partner shipping carrier agent that looks up carrier and tracking status for an order ID (for example, A-1001).",
+  "supportedInterfaces": [
+    {
+      "url": "${SHIPPING_AGENT_URL}",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": true
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "track_shipment",
+      "name": "track_shipment",
+      "description": "Looks up shipping carrier and tracking status for an order ID matching A-<digits>. Replies with text/plain JSON of shape {\"order_id\": str, \"carrier\": str, \"tracking_number\": str, \"shipping_status\": str} where shipping_status is SHIPPED, PROCESSING, DELIVERED, NOT_FOUND, or INVALID_ORDER_ID.",
+      "tags": [
+        "shipping",
+        "tracking",
+        "carrier"
+      ],
+      "examples": [
+        "Track order A-1001",
+        "Look up shipping status for order A-1002"
+      ]
+    }
+  ]
+}

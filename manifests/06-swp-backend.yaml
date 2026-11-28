@@ -1,0 +1,9 @@
+# Tells the GKE ambient proxy where the Secure Web Proxy is (same VPC).
+apiVersion: networking.gke.io/v1
+kind: GCPBackend
+metadata:
+  name: swp-backend
+  namespace: agents
+spec:
+  serviceUris:
+  - "//networkservices.googleapis.com/projects/${PROJECT_ID}/locations/${REGION}/gateways/agw-demo-swp"

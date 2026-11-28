@@ -1,0 +1,7 @@
+name: agw-demo-egress
+protocols:
+- MCP
+registries: ["//agentregistry.googleapis.com/projects/${PROJECT_ID}/locations/${REGION}"]
+selfManaged:
+  resourceUris:
+  - "projects/${PROJECT_ID}/locations/${REGION}/gateways/agw-demo-swp"

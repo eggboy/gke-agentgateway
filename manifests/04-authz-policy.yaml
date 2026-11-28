@@ -1,0 +1,24 @@
+# MCP tool RBAC on the ingress Agent Gateway:
+# tools/list and tools/call get_order_status are allowed, everything else is denied.
+apiVersion: networking.gke.io/v1
+kind: GCPAuthzPolicy
+metadata:
+  name: agw-demo-mcp-authz
+  namespace: agents
+spec:
+  enforcementLevel: L7
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agw-demo-ingress
+  rules:
+  - to:
+      operations:
+      - mcp:
+          methods:
+          - name: "tools/list"
+          - name: "tools/call"
+            params:
+            - type: Exact
+              value: "get_order_status"
+  action: ALLOW
